@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AllStar — WCS Training System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f2ee; --surface:#fff; --surface2:#ede9e3; --border:#ddd8cf;
+  --accent:#9a6f3a; --accent2:#6b5a9e; --text:#2a2318; --muted:#8a7f72;
+  --success:#3d8f5a; --danger:#c0392b; --warn:#b07d2a;
+  --radius:12px; --font-display:'DM Serif Display',serif; --font-mono:'DM Mono',monospace;
+  --shadow:0 1px 4px rgba(0,0,0,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{font-size:16px;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);font-weight:300;min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:80px;}
+
+.header{padding:24px 20px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:100;}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.logo{font-family:var(--font-display);font-size:1.6rem;color:var(--accent);letter-spacing:-0.02em;line-height:1;}
+.logo span{color:var(--muted);font-style:italic;font-size:0.85rem;display:block;margin-top:2px;}
+.streak-badge{background:var(--surface);border:1px solid var(--border);padding:5px 11px;border-radius:20px;font-size:0.72rem;color:var(--accent);letter-spacing:0.04em;box-shadow:var(--shadow);}
+.focus-bar{background:var(--surface);border:1.5px solid var(--accent);border-radius:var(--radius);padding:9px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:var(--shadow);}
+.focus-label{font-size:0.66rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;white-space:nowrap;}
+.focus-text{font-size:0.82rem;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.focus-edit{color:var(--muted);font-size:0.75rem;}
+
+.nav{display:flex;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:107px;z-index:99;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-tab{padding:11px 13px;font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);border:none;background:none;cursor:pointer;white-space:nowrap;letter-spacing:0.06em;text-transform:uppercase;border-bottom:2px solid transparent;transition:all 0.2s;}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+.page{display:none;padding:18px;}
+.page.active{display:block;}
+
+.day-strip{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:18px;}
+.day-strip::-webkit-scrollbar{display:none;}
+.day-btn{flex:0 0 auto;width:50px;height:60px;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:all 0.2s;box-shadow:var(--shadow);}
+.day-btn.active{background:var(--accent);border-color:var(--accent);}
+.day-btn.active .day-name,.day-btn.active .day-num,.day-btn.active .day-pct{color:#fff!important;}
+.day-btn.has-progress{border-color:var(--accent2);}
+.day-name{font-size:0.62rem;letter-spacing:0.07em;color:var(--muted);text-transform:uppercase;}
+.day-num{font-family:var(--font-display);font-size:1.1rem;color:var(--text);}
+.day-pct{font-size:0.55rem;color:var(--muted);}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:11px;overflow:hidden;box-shadow:var(--shadow);}
+.task-item{padding:11px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);transition:background 0.12s;}
+.task-item:last-child{border-bottom:none;}
+.task-item:active{background:var(--surface2);}
+.checkbox{width:19px;height:19px;border:1.5px solid var(--border);border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;cursor:pointer;}
+.task-item.done .checkbox{background:var(--success);border-color:var(--success);}
+.task-item.done .checkbox::after{content:'✓';font-size:0.65rem;color:#fff;}
+.task-text{flex:1;font-size:0.81rem;color:var(--text);line-height:1.4;cursor:pointer;}
+.task-item.done .task-text{color:var(--muted);text-decoration:line-through;}
+.task-text br{content:"";display:block;margin-bottom:2px;}
+.task-bullets{margin:4px 0 0 18px;padding:0;}
+.task-bullets li{margin:2px 0;line-height:1.4;}
+.task-dur{font-size:0.67rem;color:var(--muted);white-space:nowrap;}
+.task-edit-btn{background:none;border:none;color:var(--muted);font-size:0.78rem;cursor:pointer;padding:2px 5px;opacity:0.55;flex-shrink:0;}
+
+.focus-reminder{background:#fdf8f0;border:1px solid rgba(154,111,58,0.3);border-radius:var(--radius);padding:11px 14px;margin-bottom:11px;font-size:0.78rem;color:var(--accent);display:flex;gap:9px;align-items:center;}
+.special-banner{background:#f0ecf8;border:1px solid rgba(107,90,158,0.3);border-radius:var(--radius);padding:11px 14px;margin-bottom:11px;font-size:0.78rem;color:var(--accent2);display:flex;gap:9px;align-items:flex-start;}
+.drill-banner{background:#fffbf0;border:1px solid rgba(176,125,42,0.4);border-radius:var(--radius);padding:11px 14px;margin-bottom:11px;font-size:0.78rem;color:var(--warn);display:flex;gap:9px;align-items:flex-start;}
+
+.section-label{font-size:0.67rem;letter-spacing:0.11em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;margin-top:18px;}
+.section-label:first-child{margin-top:0;}
+.progress-bar-wrap{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:9px;}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.4s ease;}
+.progress-meta{display:flex;justify-content:space-between;font-size:0.67rem;color:var(--muted);margin-top:5px;}
+
+.timer-display{text-align:center;padding:22px 14px;}
+.timer-big{font-family:var(--font-display);font-size:4rem;color:var(--accent);letter-spacing:-0.02em;line-height:1;margin-bottom:5px;}
+.timer-phase{font-size:0.7rem;letter-spacing:0.11em;text-transform:uppercase;color:var(--muted);margin-bottom:18px;}
+.timer-btns{display:flex;gap:9px;justify-content:center;}
+.btn{padding:9px 18px;border-radius:8px;font-family:var(--font-mono);font-size:0.77rem;letter-spacing:0.05em;border:1px solid var(--border);cursor:pointer;transition:all 0.2s;}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500;}
+.btn-ghost{background:transparent;color:var(--text);}
+.btn-ghost:active{background:var(--surface2);}
+.btn-sm{padding:6px 13px;font-size:0.71rem;}
+.phase-list{margin-bottom:0;}
+.phase-item{display:flex;align-items:center;gap:9px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:0.79rem;}
+.phase-item:last-child{border-bottom:none;}
+.phase-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;}
+.phase-dot.active{background:var(--accent);}
+.phase-dot.done{background:var(--success);}
+.phase-name{flex:1;color:var(--text);}
+.phase-dur{font-size:0.67rem;color:var(--muted);}
+
+.feedback-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:var(--font-mono);font-size:0.81rem;color:var(--text);resize:none;min-height:65px;margin-top:7px;}
+.feedback-input:focus{outline:none;border-color:var(--accent2);}
+.feedback-input::placeholder{color:var(--muted);}
+.inline-note{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-family:var(--font-mono);font-size:0.81rem;color:var(--text);resize:none;min-height:52px;}
+.inline-note:focus{outline:none;border-color:var(--accent);}
+.inline-note::placeholder{color:var(--muted);}
+.inline-note.required-empty{border-color:rgba(176,125,42,0.5);background:#fffbf0;}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow);}
+.stat-num{font-family:var(--font-display);font-size:1.9rem;color:var(--accent);line-height:1;margin-bottom:3px;}
+.stat-label{font-size:0.63rem;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);}
+
+.log-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 14px;margin-bottom:7px;box-shadow:var(--shadow);}
+.log-entry-header{display:flex;justify-content:space-between;margin-bottom:5px;}
+.log-type{font-size:0.67rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--accent2);}
+.log-date{font-size:0.67rem;color:var(--muted);}
+.log-note{font-size:0.79rem;color:var(--text);line-height:1.5;}
+
+.add-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px;margin-bottom:11px;box-shadow:var(--shadow);}
+.form-row{margin-bottom:9px;}
+.form-label{font-size:0.67rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block;}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-family:var(--font-mono);font-size:0.81rem;color:var(--text);}
+.form-input:focus{outline:none;border-color:var(--accent2);}
+.form-select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-family:var(--font-mono);font-size:0.81rem;color:var(--text);appearance:none;}
+.form-select:focus{outline:none;border-color:var(--accent2);}
+.fit-hint{font-size:0.71rem;color:var(--accent2);background:#f0ecf8;border:1px solid rgba(107,90,158,0.2);border-radius:7px;padding:6px 10px;margin-top:5px;line-height:1.5;display:none;}
+
+.mini-checklist{display:flex;flex-direction:column;gap:5px;}
+.mini-check{display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surface2);border-radius:8px;cursor:pointer;border:1px solid transparent;transition:border-color 0.18s;}
+.mini-check.checked{border-color:rgba(61,143,90,0.35);background:#f0faf4;}
+.mini-cb{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.mini-check.checked .mini-cb{background:var(--success);border-color:var(--success);}
+.mini-check.checked .mini-cb::after{content:'✓';font-size:0.58rem;color:#fff;}
+.mini-check .item-text{font-size:0.77rem;flex:1;}
+.mini-check.checked .item-text{color:var(--muted);text-decoration:line-through;}
+
+/* Slider for monthly check-in */
+.slider-row{margin-bottom:14px;}
+.slider-label-row{display:flex;justify-content:space-between;margin-bottom:5px;}
+.slider-name{font-size:0.77rem;color:var(--text);}
+.slider-val{font-size:0.77rem;color:var(--accent);font-weight:500;}
+input[type=range]{width:100%;accent-color:var(--accent);height:4px;}
+.checkin-compare{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px;}
+.checkin-col{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);}
+.checkin-col-title{font-size:0.65rem;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
+.checkin-bar-row{margin-bottom:7px;}
+.checkin-bar-label{font-size:0.67rem;color:var(--text);margin-bottom:3px;}
+.checkin-bar-wrap{height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.checkin-bar-fill{height:100%;background:var(--accent);border-radius:3px;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(42,35,24,0.45);z-index:200;display:none;align-items:flex-end;padding:14px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 18px;width:100%;max-width:448px;margin:0 auto;box-shadow:0 8px 32px rgba(0,0,0,0.13);}
+.modal-title{font-family:var(--font-display);font-size:1.25rem;margin-bottom:14px;color:var(--accent);}
+.modal-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 13px;font-family:var(--font-mono);font-size:0.88rem;color:var(--text);margin-bottom:13px;}
+.modal-input:focus{outline:none;border-color:var(--accent);}
+.modal-btns{display:flex;gap:9px;justify-content:flex-end;}
+
+.score-ring-wrap{display:flex;flex-direction:column;align-items:center;padding:22px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:11px;box-shadow:var(--shadow);}
+.score-ring{position:relative;width:96px;height:96px;margin-bottom:10px;}
+.score-ring svg{transform:rotate(-90deg);}
+.score-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.7rem;color:var(--accent);}
+.score-label{font-size:0.7rem;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);}
+
+.tag{padding:4px 10px;border-radius:20px;font-size:0.67rem;letter-spacing:0.05em;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.18s;background:var(--surface);}
+.tag.active{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+.empty-state{text-align:center;padding:26px 14px;color:var(--muted);font-size:0.81rem;line-height:1.7;}
+.empty-icon{font-size:1.8rem;margin-bottom:8px;}
+
+.date-nav{display:flex;align-items:center;gap:8px;margin-bottom:11px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;box-shadow:var(--shadow);}
+.date-nav-btn{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:4px 11px;cursor:pointer;font-size:1rem;color:var(--muted);line-height:1;}
+.date-nav-btn:active{background:var(--border);}
+.date-nav-label{flex:1;text-align:center;font-size:0.81rem;color:var(--text);font-weight:500;}
+.date-nav-today{font-size:0.67rem;color:var(--accent);cursor:pointer;text-decoration:underline;white-space:nowrap;}
+.scheduled-badge{font-size:0.62rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent2);background:#f0ecf8;border:1px solid rgba(107,90,158,0.25);padding:2px 7px;border-radius:10px;}
+
+.progress-toggle{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.progress-week-list{display:flex;flex-direction:column;gap:7px;}
+.progress-day-card{cursor:pointer;}
+.progress-day-card.worst-day{border-color:rgba(192,57,43,0.35);background:#fff8f7;}
+.month-summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:11px;}
+.month-summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;box-shadow:var(--shadow);}
+.month-summary-num{font-family:var(--font-display);font-size:1.4rem;color:var(--accent);line-height:1;margin-bottom:3px;}
+.month-summary-label{font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.month-head{font-size:0.6rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);text-align:center;padding-bottom:2px;}
+.month-cell{background:var(--surface);border:1px solid var(--border);border-radius:10px;min-height:58px;padding:6px 5px;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;}
+.month-cell.empty{background:transparent;border:none;box-shadow:none;cursor:default;}
+.month-cell.today{border-style:dashed;border-color:var(--accent2);}
+.month-cell.selected{border-color:var(--accent);}
+.month-cell-num{font-size:0.74rem;color:var(--text);}
+.month-cell-meta{font-size:0.56rem;color:var(--muted);line-height:1.2;}
+.month-cell.has-data .month-cell-meta{color:var(--accent2);}
+.day-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px;}
+.day-detail-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;box-shadow:var(--shadow);}
+.day-detail-num{font-family:var(--font-display);font-size:1.5rem;color:var(--accent);line-height:1;margin-bottom:4px;}
+.day-detail-label{font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
+.click-hint{font-size:0.66rem;color:var(--accent);margin-top:6px;text-align:center;}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">AllStar <span>WCS Training System</span></div>
+    <div class="streak-badge" id="streakBadge">🔥 0 day streak</div>
+  </div>
+  <div class="focus-bar" onclick="openFocusModal()">
+    <span class="focus-label">Week Focus</span>
+    <span class="focus-text" id="focusDisplay">Tap to set your weekly focus...</span>
+    <span class="focus-edit">✎</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-tab active" onclick="showPage('today',this)">Today</button>
+  <button class="nav-tab" onclick="showPage('partner',this)">Partner</button>
+  <button class="nav-tab" onclick="showPage('fitness',this)">Fitness</button>
+  <button class="nav-tab" onclick="showPage('progress',this)">Progress</button>
+  <button class="nav-tab" onclick="showPage('log',this)">Log</button>
+</div>
+
+<!-- TODAY -->
+<div class="page active" id="page-today">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+    <button class="date-nav-btn" onclick="shiftWeek(-1)">&#8249;</button>
+    <span id="weekLabel" style="flex:1;text-align:center;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);"></span>
+    <button class="date-nav-btn" onclick="shiftWeek(1)">&#8250;</button>
+    <span class="date-nav-today" onclick="jumpToToday()">Today</span>
+  </div>
+  <div class="day-strip" id="dayStrip"></div>
+  <div id="focusReminderToday"></div>
+  <div id="drillReminderToday"></div>
+  <div id="todayContent"></div>
+</div>
+
+<!-- PARTNER -->
+<div class="page" id="page-partner">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;">
+    <p class="section-label" style="margin:0">Partner Practice Mode</p>
+    <button class="btn btn-ghost btn-sm" onclick="togglePhaseEditor()" id="editPhasesBtn">✎ Edit Phases</button>
+  </div>
+  <div id="phaseEditor" style="display:none;margin-bottom:11px;">
+    <div class="card"><div style="padding:13px 14px 8px;">
+      <p style="font-size:0.67rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:11px;">Edit phase names &amp; durations</p>
+      <div id="phaseEditorRows"></div>
+      <div style="display:flex;gap:7px;margin-top:9px;">
+        <button class="btn btn-ghost btn-sm" onclick="addPhase()" style="flex:1">+ Add Phase</button>
+        <button class="btn btn-primary btn-sm" onclick="savePhaseEdits()" style="flex:1">Save &amp; Reset</button>
+      </div>
+    </div></div>
+  </div>
+  <div class="card"><div style="padding:13px 14px;">
+    <div class="form-row" style="margin-bottom:0;">
+      <label class="form-label">Today's partner drill target</label>
+      <input type="text" class="form-input" id="partnerIntent" placeholder="What are you drilling today?">
+      <p style="font-size:0.72rem;color:var(--muted);margin-top:6px;line-height:1.5">Keep it to one thing only. Example: settle weight before anchor or keep stretch alive through count 6.</p>
+    </div>
+  </div></div>
+  <div class="card">
+    <div class="timer-display">
+      <div class="timer-big" id="timerDisplay">05:00</div>
+      <div class="timer-phase" id="timerPhase">Ready to start</div>
+      <div class="timer-btns">
+        <button class="btn btn-ghost btn-sm" onclick="resetTimer()">Reset</button>
+        <button class="btn btn-primary" id="timerBtn" onclick="toggleTimer()">Start</button>
+      </div>
+    </div>
+    <div class="phase-list" id="phaseList"></div>
+  </div>
+  <p class="section-label">Quick Feedback Log</p>
+  <div class="card"><div style="padding:13px 14px;">
+    <div class="form-row">
+      <label class="form-label">What improved today</label>
+      <textarea class="feedback-input" id="feedbackGood" placeholder="e.g. Connection felt more consistent in basics..."></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">What still felt off</label>
+      <textarea class="feedback-input" id="feedbackOff" placeholder="e.g. I still rushed the end of the slot on faster songs..."></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Focus for next session</label>
+      <textarea class="feedback-input" id="feedbackNext" placeholder="e.g. Slow down anchor timing..."></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:5px" onclick="saveFeedback()">Save Feedback</button>
+  </div></div>
+  <p class="section-label">Recent Feedback</p>
+  <div id="feedbackList"><div class="empty-state"><div class="empty-icon">📝</div>No feedback logged yet</div></div>
+</div>
+
+<!-- FITNESS -->
+<div class="page" id="page-fitness">
+  <p class="section-label" style="margin-top:0">Fitness Log</p>
+  <div class="date-nav">
+    <button class="date-nav-btn" onclick="fitNavDay(-1)">‹</button>
+    <span class="date-nav-label" id="fitDateLabel">—</span>
+    <button class="date-nav-btn" onclick="fitNavDay(1)">›</button>
+    <span class="date-nav-today" onclick="fitGoToday()">Today</span>
+  </div>
+  <div class="add-form">
+    <div class="form-row">
+      <label class="form-label">Activity</label>
+      <select class="form-select" id="fitType" onchange="updateFitHint()">
+        <option>F45</option><option>Pilates</option><option>Strength Training</option>
+        <option>Yoga</option><option>Mobility / Stretch</option><option>Sauna</option>
+        <option>Run / Cardio</option><option>Other</option>
+      </select>
+      <div class="fit-hint" id="fitHint"></div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Duration (min)</label>
+      <input type="number" class="form-input" id="fitDur" placeholder="45" min="5" max="300">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Notes (optional)</label>
+      <input type="text" class="form-input" id="fitNote" placeholder="How it felt, or what's scheduled...">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:3px" onclick="logFitness()">Log for This Day</button>
+  </div>
+  <div id="fitnessDateEntries"></div>
+  <p class="section-label">Daily Mobility Routine</p>
+  <div class="card"><div style="padding:13px 14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+      <span style="font-size:0.67rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Today's exercises</span>
+      <button class="btn btn-ghost btn-sm" onclick="toggleMobilityEditor()" id="editMobilityBtn">✎ Edit</button>
+    </div>
+    <div id="mobilityEditorWrap" style="display:none;margin-bottom:10px;">
+      <div id="mobilityEditorRows"></div>
+      <div style="display:flex;gap:7px;margin-top:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="addMobilityItem()" style="flex:1">+ Add</button>
+        <button class="btn btn-primary btn-sm" onclick="saveMobilityEdits()" style="flex:1">Save</button>
+      </div>
+    </div>
+    <div class="mini-checklist" id="mobilityList"></div>
+  </div></div>
+  <p class="section-label">Nutrition Check</p>
+  <div class="card"><div style="padding:13px 14px;">
+    <div class="mini-checklist" id="nutritionList"></div>
+  </div></div>
+</div>
+
+<!-- PROGRESS -->
+<div class="page" id="page-progress">
+  <p class="section-label" style="margin-top:0">Progress</p>
+  <div class="progress-toggle">
+    <button class="tag active" id="progressMode-day" onclick="setProgressMode('day')">Day</button>
+    <button class="tag" id="progressMode-week" onclick="setProgressMode('week')">Week</button>
+    <button class="tag" id="progressMode-month" onclick="setProgressMode('month')">Month</button>
+  </div>
+  <div class="date-nav">
+    <button class="date-nav-btn" onclick="navProgress(-1)">‹</button>
+    <span class="date-nav-label" id="progressNavLabel">—</span>
+    <button class="date-nav-btn" onclick="navProgress(1)">›</button>
+    <span class="date-nav-today" onclick="progressGoToday()">Today</span>
+  </div>
+  <div class="score-ring-wrap">
+    <div class="score-ring">
+      <svg width="96" height="96" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="40" fill="none" stroke="#ddd8cf" stroke-width="7"/>
+        <circle cx="48" cy="48" r="40" fill="none" stroke="#9a6f3a" stroke-width="7"
+          stroke-linecap="round" stroke-dasharray="251.3" id="scoreCircle" stroke-dashoffset="251.3"/>
+      </svg>
+      <div class="score-ring-num" id="scoreNum">0%</div>
+    </div>
+    <div class="score-label" id="scoreLabel">Consistency Score</div>
+  </div>
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div id="progressViewContent"></div>
+
+  <p class="section-label">Weekly Review</p>
+  <div class="card"><div style="padding:14px 16px;">
+    <div class="form-row">
+      <label class="form-label">What actually improved this week?</label>
+      <textarea class="feedback-input" id="weeklyImproved" placeholder="Be specific: e.g. settled anchors felt more automatic on fast songs." style="min-height:64px"></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">What did not change enough?</label>
+      <textarea class="feedback-input" id="weeklyStuck" placeholder="What is still inconsistent under pressure?" style="min-height:64px"></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">What should next week's focus be?</label>
+      <input type="text" class="form-input" id="weeklyNextFocus" placeholder="e.g. settle weight before initiating">
+    </div>
+    <button class="btn btn-primary btn-sm" style="width:100%;margin-top:4px" onclick="saveWeeklyReview()">Save Weekly Review</button>
+  </div></div>
+
+  <p class="section-label">Monthly Check-In</p>
+  <div class="card"><div style="padding:14px 16px;">
+    <p style="font-size:0.72rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Rate yourself honestly — this is for you, not for judging.</p>
+    <div id="checkinSliders"></div>
+    <button class="btn btn-primary btn-sm" style="width:100%;margin-top:4px" onclick="saveCheckin()">Save This Month</button>
+  </div></div>
+  <div id="checkinCompare"></div>
+
+  <p class="section-label">Log Competition / Private Lesson</p>
+  <div class="add-form">
+    <div class="form-row">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="logType">
+        <option>Competition</option><option>Private Lesson</option>
+        <option>Performance</option><option>Workshop</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Notes / Takeaways</label>
+      <textarea class="feedback-input" id="logNote" placeholder="Key insights, placements, feedback received..." style="min-height:76px"></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:3px" onclick="logEvent()">Add Entry</button>
+  </div>
+  <p class="section-label">History</p>
+  <div id="eventList"><div class="empty-state"><div class="empty-icon">🏆</div>No entries yet</div></div>
+</div>
+
+<!-- LOG -->
+<div class="page" id="page-log">
+  <p class="section-label" style="margin-top:0">Weekly Notes</p>
+  <div class="card" style="padding:13px 14px;margin-bottom:11px;">
+    <textarea class="feedback-input" id="weeklyNotes" placeholder="Weekly reflections, patterns, what to adjust..." style="min-height:90px;margin-top:0;width:100%"></textarea>
+    <button class="btn btn-primary btn-sm" style="margin-top:9px" onclick="saveWeeklyNotes()">Save Notes</button>
+  </div>
+  <p class="section-label">Dance Observations</p>
+  <div id="observationLog"><div class="empty-state"><div class="empty-icon">👁</div>Observations from social dancing will appear here.</div></div>
+  <p class="section-label">Lifestyle Balance</p>
+  <div class="card"><div style="padding:13px 14px;">
+    <div class="mini-checklist" id="lifestyleList"></div>
+  </div></div>
+  <p class="section-label">Non-Dance Block This Week</p>
+  <div class="add-form">
+    <div class="form-row">
+      <label class="form-label">Activity</label>
+      <input type="text" class="form-input" id="nonDanceActivity" placeholder="e.g. Gaming, movie night, hiking...">
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="logNonDance()" style="width:100%;margin-top:3px">Log It</button>
+  </div>
+  <div id="nonDanceList"></div>
+  <p class="section-label">Backup</p>
+  <div class="card"><div style="padding:13px 14px;">
+    <p style="font-size:0.76rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Export your progress to a backup file and save it to Files or iCloud. If Safari data ever gets cleared, you can restore everything by importing that file.</p>
+    <button class="btn btn-ghost" style="width:100%;margin-bottom:8px" onclick="exportData()">Export Data</button>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-primary" style="width:100%" onclick="document.getElementById('importFile').click()">Import Data</button>
+  </div></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="focusModal">
+  <div class="modal">
+    <div class="modal-title">This Week's Focus</div>
+    <p style="font-size:0.77rem;color:var(--muted);margin-bottom:13px;line-height:1.6">One specific thing to apply every session — e.g. "anchor timing", "connection texture", "settling weight"</p>
+    <input type="text" class="modal-input" id="focusInput" placeholder="Enter your weekly focus..." maxlength="60">
+    <div class="modal-btns">
+      <button class="btn btn-ghost btn-sm" onclick="closeFocusModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveFocus()">Set Focus</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="taskEditModal">
+  <div class="modal">
+    <div class="modal-title">Edit Task</div>
+    <div class="form-row">
+      <label class="form-label">Task description</label>
+      <textarea class="modal-input" id="taskEditText" style="margin-bottom:10px;min-height:100px;resize:vertical;" placeholder="Use multiple lines. Start lines with - or • for bullets."></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Duration</label>
+      <input type="text" class="modal-input" id="taskEditDur" placeholder="e.g. 10 min" style="margin-bottom:13px">
+    </div>
+    <p style="font-size:0.7rem;color:var(--muted);margin-bottom:13px;line-height:1.5">✦ Edits apply to this day-of-week every week.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button class="btn btn-ghost btn-sm" id="taskDeleteBtn" onclick="deleteTaskEdit()" style="display:none;border-color:var(--danger);color:var(--danger);">Delete</button>
+      <span style="font-size:0.66rem;color:var(--muted);margin-left:auto;">Use multiple lines for bullets</span>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost btn-sm" onclick="closeTaskEditModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveTaskEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="dayEditModal">
+  <div class="modal" style="max-height:85vh;overflow-y:auto;">
+    <div class="modal-title" id="dayEditTitle">Edit Day</div>
+    <p style="font-size:0.77rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Swap this day's schedule, skip it, or mark a special event. Only affects this specific date.</p>
+    <p style="font-size:0.67rem;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;">Switch to...</p>
+    <div id="presetGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px;"></div>
+    <div id="dayEditResetRow" style="display:none;margin-bottom:14px;">
+      <button onclick="clearDayOverride()" class="btn btn-ghost btn-sm" style="width:100%;border-color:var(--danger);color:var(--danger);">↺ Restore default schedule</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost btn-sm" onclick="closeDayEditModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// SCHEDULE DATA
+// ============================================================
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const CHECKIN_DIMENSIONS = [
+  {key:'grounding',   label:'Grounding & weight transfer'},
+  {key:'musicality',  label:'Musicality & phrasing'},
+  {key:'connection',  label:'Connection quality'},
+  {key:'expression',  label:'Creative expression'},
+  {key:'consistency', label:'Consistency under pressure'},
+];
+
+const FIT_HINTS = {
+  'F45':               '💡 Posterior chain — grounding, anchor power, and explosive footwork.',
+  'Pilates':           '💡 Rotational core — lead/follow connection and center control.',
+  'Strength Training': '💡 Single-leg stability — weight transfer precision and slot grounding.',
+  'Yoga':              '💡 Hip mobility — slot work, compression range, and recovery.',
+  'Mobility / Stretch':'💡 Hip mobility — slot work, compression range, and recovery.',
+  'Sauna':             '💡 Tissue recovery — reduces stiffness before your next training session.',
+  'Run / Cardio':      '💡 Stamina — staying sharp and connected at the end of a long social night.',
+  'Other':             '',
+};
+
+// Monday — upgraded 4-part solo session
+const MONDAY_SCHEDULE = { label:'Solo Technique', emoji:'🎯', blocks:[
+  { title:'Solo Technique', tasks:[
+    {text:'Pulse & grounding — slow weight shifts, feel the floor',dur:'10 min'},
+    {text:'Isolation work — apply this week\'s focus',dur:'10 min'},
+    {text:'Full expression to music — no self-correction, just move',dur:'10 min'},
+    {text:'Revisit last private lesson drill (see reminder above)',dur:'10 min'},
+  ]},
+  { title:'Mobility / Yoga', tasks:[
+    {text:'Hip openers + thoracic mobility',dur:'15 min'},
+    {text:'Ankle mobility + balance work',dur:'10 min'},
+    {text:'Full mobility checklist (Fitness tab)',dur:'10 min'},
+  ]},
+]};
+
+// Wednesday — with mandatory observation field handled in renderToday
+const WED_SCHEDULE = { label:'Social Dancing', emoji:'🌙', blocks:[
+  { title:'Structured Social Dancing', tasks:[
+    {text:'First 30 min: dance only with your weekly focus',dur:'30 min'},
+    {text:'Seek 2–3 dances with dancers better than you',dur:'ongoing'},
+    {text:'Watch 15 min — study one All-Star\'s specific choices',dur:'15 min'},
+    {text:'Final 30 min: just enjoy and play',dur:'30 min'},
+  ]},
+  { title:'Post-Night Debrief', tasks:[
+    {text:'✍ Log observation note below before sleeping',dur:'5 min'},
+  ]},
+]};
+
+// Tuesday private — specific drill logging
+const TUESDAY_PRIVATE = { label:'Private Lesson', emoji:'👥', blocks:[
+  { title:'Private Lesson', tasks:[
+    {text:'Arrive 10 min early — clear your head',dur:'10 min'},
+    {text:'Private lesson session',dur:'60 min'},
+    {text:'Write 3 key corrections immediately after',dur:'5 min'},
+  ]},
+  { title:'Post-Lesson Drilling', tasks:[
+    {text:'Run coach\'s exact drill slowly ×10',dur:'10 min'},
+    {text:'Run coach\'s drill at tempo with music',dur:'10 min'},
+    {text:'Apply correction to a full pattern',dur:'10 min'},
+  ]},
+]};
+
+const TUESDAY_COUNTRY = { label:'Country Dance Night', emoji:'🤠', blocks:[
+  { title:'Country Dance Night', tasks:[
+    {text:'Attend country dance event — have fun!',dur:'2–3 hrs'},
+    {text:'Practice leading/following feel & musicality',dur:'ongoing'},
+    {text:'Apply weekly focus where you can',dur:'ongoing'},
+  ]},
+  { title:'Before / After', tasks:[
+    {text:'Quick stretch before going out',dur:'5 min'},
+    {text:'Note one thing you noticed in Log',dur:'5 min'},
+  ]},
+]};
+
+// Sunday — active ear training replaces passive watching
+const SUNDAY_SCHEDULE = { label:'Recovery', emoji:'🧘', blocks:[
+  { title:'Yoga / Deep Stretch', tasks:[
+    {text:'Full-body yoga or stretch session',dur:'30–45 min'},
+    {text:'Hip flexors, hamstrings, spine focus',dur:'10 min'},
+  ]},
+  { title:'Ear Training', tasks:[
+    {text:'Pick one song — identify phrase structure (8-counts)',dur:'5 min'},
+    {text:'Find 3 musical moments you\'d hit: breaks, accents, phrase ends',dur:'5 min'},
+    {text:'Watch one All-Star video — note one specific musical decision',dur:'5 min'},
+    {text:'Film 1 self-clip and review honestly',dur:'10 min'},
+  ]},
+  { title:'Recovery Optional', tasks:[
+    {text:'Sauna session (track in Fitness tab)',dur:'20–30 min'},
+    {text:'Set intent + weekly focus for the week ahead',dur:'5 min'},
+  ]},
+]};
+
+const DEFAULT_SCHEDULE = {
+  0: SUNDAY_SCHEDULE,
+  1: MONDAY_SCHEDULE,
+  3: WED_SCHEDULE,
+  4: { label:'Fitness', emoji:'💪', blocks:[
+    { title:'Fitness Class', tasks:[
+      {text:'Attend F45, Pilates, or strength class',dur:'45–60 min'},
+      {text:'Log workout in Fitness tab',dur:'2 min'},
+    ]},
+    { title:'Recovery Care', tasks:[
+      {text:'Post-class stretch or foam roll',dur:'10 min'},
+      {text:'Protein + hydration check',dur:'—'},
+    ]},
+  ]},
+  5: { label:'Partner Drill', emoji:'🤝', blocks:[
+    { title:'Partner Drilling Session', tasks:[
+      {text:'Use Partner tab — run the structured timer',dur:'30–60 min'},
+      {text:'Record quick feedback after session',dur:'5 min'},
+    ]},
+    { title:'Personal Time', tasks:[
+      {text:'🎮 Personal hangout / decompression block',dur:'60+ min'},
+      {text:'No dance content — fully disconnect',dur:'—'},
+    ]},
+  ]},
+  6: { label:'Deep Training', emoji:'🔥', blocks:[
+    { title:'Morning Practice', tasks:[
+      {text:'Solo drilling with music — full intensity',dur:'45 min'},
+      {text:'Pattern work: clean, connected, musical',dur:'30 min'},
+    ]},
+    { title:'Social Dancing', tasks:[
+      {text:'Social event — structured 1st hour (apply focus)',dur:'60 min'},
+      {text:'Dance with 3+ advanced/All-Star leads or follows',dur:'ongoing'},
+      {text:'Stay present — no phone, full engagement',dur:'—'},
+    ]},
+    { title:'Wind Down', tasks:[
+      {text:'Stretch / cool-down before bed',dur:'10 min'},
+      {text:'Rate the day 1–5 in weekly notes',dur:'3 min'},
+    ]},
+  ]},
+};
+
+const COMP_SCHEDULE = { label:'Competition Day', emoji:'🏆', blocks:[
+  { title:'Pre-Comp Prep', tasks:[
+    {text:'Light warm-up — no heavy drilling',dur:'15 min'},
+    {text:'Run through Jack & Jill strategy',dur:'10 min'},
+    {text:'Review weekly focus one last time',dur:'5 min'},
+  ]},
+  { title:'At the Event', tasks:[
+    {text:'Stay hydrated + eat well between rounds',dur:'—'},
+    {text:'Watch other divisions — study All-Stars',dur:'ongoing'},
+    {text:'Dance every J&J you can',dur:'—'},
+    {text:'Connect with people, have fun',dur:'—'},
+  ]},
+  { title:'After', tasks:[
+    {text:'Log result + key feedback in Progress tab',dur:'5 min'},
+    {text:'Stretch before bed',dur:'10 min'},
+  ]},
+]};
+
+const WORKSHOP_SCHEDULE = { label:'Workshop / Clinic', emoji:'📚', blocks:[
+  { title:'Workshop', tasks:[
+    {text:'Attend workshop session',dur:'60–120 min'},
+    {text:'Take notes on 3 key takeaways',dur:'5 min'},
+    {text:'Log to Progress tab',dur:'5 min'},
+  ]},
+  { title:'After', tasks:[
+    {text:'Practice one concept from the workshop',dur:'15 min'},
+    {text:'Stretch / cool down',dur:'10 min'},
+  ]},
+]};
+
+const SCHEDULE_PRESETS = {
+  'solo':       {label:'Solo Technique',    emoji:'🎯', ref:1},
+  'private':    {label:'Private Lesson',    emoji:'👥', ref:'private'},
+  'country':    {label:'Country Dance',     emoji:'🤠', ref:'country'},
+  'social':     {label:'Social Dancing',    emoji:'🌙', ref:3},
+  'fitness':    {label:'Fitness',           emoji:'💪', ref:4},
+  'partner':    {label:'Partner Drill',     emoji:'🤝', ref:5},
+  'deep':       {label:'Deep Training',     emoji:'🔥', ref:6},
+  'recovery':   {label:'Recovery',          emoji:'🧘', ref:0},
+  'competition':{label:'Competition Day',   emoji:'🏆', ref:'comp'},
+  'workshop':   {label:'Workshop / Clinic', emoji:'📚', ref:'workshop'},
+  'rest':       {label:'Rest Day',          emoji:'😴', ref:'rest'},
+};
+
+const DEFAULT_MOBILITY = [
+  'Hip flexor stretch (90/90 or lunge)',
+  'Thoracic rotation (seated or standing)',
+  'Ankle circles + calf stretch',
+  'Hip circles + glute activation',
+  'Shoulder & chest opener',
+  'Hamstring stretch',
+  'Spine decompression / cat-cow',
+];
+
+const NUTRITION_ITEMS = [
+  '💧 1.5L+ water today','🥩 Protein with every main meal',
+  '🍌 Pre-dance carb + light snack','⚡ Post-dance protein within 45 min',
+  '🚫 Avoided heavy food before dancing',
+];
+
+const LIFESTYLE_ITEMS = [
+  'Had a non-dance conversation today','Took a real break (no WCS content)',
+  'Spent quality time with partner outside dance','Got 7+ hours of sleep',
+];
+
+const DEFAULT_PHASES = [
+  {name:'Warmup — Basics only',dur:5},
+  {name:'Isolated Drill',dur:10},
+  {name:'Drill with variations',dur:8},
+  {name:'Controlled social dancing',dur:12},
+  {name:'Cool-down + feedback',dur:5},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = (function(){
+  try {
+    const s = JSON.parse(localStorage.getItem('wcs_allstar_v3')||'{}');
+    return {
+      focus: s.focus||'',
+      tasks: s.tasks||{},
+      customTasks: s.customTasks||{},
+      addedTasks: s.addedTasks||{},
+      fitness: s.fitness||[],
+      mobility: s.mobility||{},
+      mobilityItems: s.mobilityItems||null,
+      nutrition: s.nutrition||{},
+      lifestyle: s.lifestyle||{},
+      feedback: s.feedback||[],
+      events: s.events||[],
+      weekNotes: s.weekNotes||'',
+      nonDance: s.nonDance||[],
+      streak: s.streak||0,
+      lastActiveDay: s.lastActiveDay||'',
+      partnerPhases: s.partnerPhases||null,
+      dayOverrides: s.dayOverrides||{},
+      // NEW
+      lessonDrill: s.lessonDrill||'',       // text of latest private lesson drill
+      lessonDrillDate: s.lessonDrillDate||'', // date it was set
+      drillDismissed: s.drillDismissed||{}, // {date: true} days user dismissed banner
+      observations: s.observations||[],    // [{date,text}]
+      wedObservations: s.wedObservations||{}, // {dateStr: text}
+      checkins: s.checkins||{},            // {YYYY-MM: {grounding,musicality,...}}
+      mondayDrill: s.mondayDrill||'',      // persisted "last lesson drill" reminder text
+      dailyQuality: s.dailyQuality||{},
+      socialDiagnostics: s.socialDiagnostics||{},
+      weeklyReview: s.weeklyReview||{},
+      partnerIntent: s.partnerIntent||{},
+    };
+  } catch(e) {
+    return {focus:'',tasks:{},customTasks:{},fitness:[],mobility:{},mobilityItems:null,
+      nutrition:{},lifestyle:{},feedback:[],events:[],weekNotes:'',nonDance:[],
+      streak:0,lastActiveDay:'',partnerPhases:null,dayOverrides:{},
+      lessonDrill:'',lessonDrillDate:'',drillDismissed:{},observations:[],
+      wedObservations:{},checkins:{},mondayDrill:'',dailyQuality:{},
+      socialDiagnostics:{},weeklyReview:{},partnerIntent:{}};
+  }
+})();
+
+function save(){ localStorage.setItem('wcs_allstar_v3', JSON.stringify(state)); }
+function getMobilityItems(){ return state.mobilityItems ? [...state.mobilityItems] : [...DEFAULT_MOBILITY]; }
+function getPartnerPhases(){ return (state.partnerPhases&&state.partnerPhases.length) ? state.partnerPhases : DEFAULT_PHASES; }
+function getAddedTasksForBlock(dow, blockTitle){ return state.addedTasks[`${dow}-${blockTitle}`] || []; }
+
+// ============================================================
+// DATE HELPERS
+// ============================================================
+function fmtDate(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function todayStr(){ return fmtDate(new Date()); }
+function parseDate(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function monthKey(){ const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`; }
+function weekKeyForDate(dateStr){
+  const d=parseDate(dateStr);
+  const sun=new Date(d); sun.setDate(d.getDate()-d.getDay());
+  return fmtDate(sun);
+}
+function friendlyDate(s){
+  const t=todayStr();
+  if(s===t) return 'Today';
+  const tom=new Date(); tom.setDate(tom.getDate()+1);
+  if(s===fmtDate(tom)) return 'Tomorrow';
+  const yest=new Date(); yest.setDate(yest.getDate()-1);
+  if(s===fmtDate(yest)) return 'Yesterday';
+  return parseDate(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+function getTuesdayType(dateStr){
+  const d=parseDate(dateStr);
+  const wk=Math.ceil(d.getDate()/7);
+  return (wk===1||wk===3)?'country':'private';
+}
+function resolvePreset(key){
+  if(key==='rest') return null;
+  if(key==='private') return TUESDAY_PRIVATE;
+  if(key==='country') return TUESDAY_COUNTRY;
+  if(key==='comp') return COMP_SCHEDULE;
+  if(key==='workshop') return WORKSHOP_SCHEDULE;
+  if(typeof key==='number') return DEFAULT_SCHEDULE[key]||null;
+  return null;
+}
+function getScheduleForDate(dateStr){
+  const ov=state.dayOverrides[dateStr];
+  if(ov!==undefined) return resolvePreset(ov);
+  const dow=parseDate(dateStr).getDay();
+  if(dow===2) return getTuesdayType(dateStr)==='country'?TUESDAY_COUNTRY:TUESDAY_PRIVATE;
+  return DEFAULT_SCHEDULE[dow]||null;
+}
+
+// ============================================================
+// GLOBALS
+// ============================================================
+let selectedDay=todayStr(), weekOffset=0, fitViewDate=todayStr();
+let progressMode='week', progressViewDate=todayStr();
+let PARTNER_PHASES=DEFAULT_PHASES;
+let currentPhase=0, timeLeft=300, timerRunning=false, timerInterval=null;
+let taskEditContext=null;
+const taskMeta={};
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  PARTNER_PHASES=getPartnerPhases();
+  timeLeft=PARTNER_PHASES[0].dur*60;
+  updateTimerDisplay();
+  renderWeekLabel(); renderDayStrip(); renderToday();
+  renderPartnerPhases();
+  renderMobilityChecklist(); renderNutritionChecklist();
+  renderFitnessDateLabel(); renderFitnessDateView();
+  updateFitHint();
+  renderLifestyleChecklist();
+  renderFeedbackList(); renderEventList();
+  renderNonDanceList(); renderObservationLog();
+  renderProgressNav(); renderStats(); renderProgressView(); renderCheckinSliders(); renderCheckinCompare();
+  updateFocusDisplay(); updateStreak();
+  document.getElementById('weeklyNotes').value=state.weekNotes||'';
+  const wr=getCurrentWeekReview();
+  if(document.getElementById('weeklyImproved')){
+    document.getElementById('weeklyImproved').value=wr.improved||'';
+    document.getElementById('weeklyStuck').value=wr.stuck||'';
+    document.getElementById('weeklyNextFocus').value=wr.nextFocus||'';
+  }
+  if(document.getElementById('partnerIntent')) document.getElementById('partnerIntent').value=state.partnerIntent[todayStr()]||'';
+
+  document.getElementById('taskEditModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeTaskEditModal();});
+  document.getElementById('focusInput').addEventListener('keydown',e=>{if(e.key==='Enter')saveFocus();if(e.key==='Escape')closeFocusModal();});
+  document.getElementById('focusModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeFocusModal();});
+  document.getElementById('dayEditModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeDayEditModal();});
+}
+
+// ============================================================
+// WEEK NAV
+// ============================================================
+function getWeekSunday(offset){
+  const today=new Date();
+  const sun=new Date(today);
+  sun.setDate(today.getDate()-today.getDay()+offset*7);
+  return sun;
+}
+function renderWeekLabel(){
+  const sun=getWeekSunday(weekOffset), sat=new Date(sun); sat.setDate(sun.getDate()+6);
+  const opts={month:'short',day:'numeric'};
+  if(weekOffset===0) document.getElementById('weekLabel').textContent='This Week';
+  else if(weekOffset===-1) document.getElementById('weekLabel').textContent='Last Week';
+  else if(weekOffset===1) document.getElementById('weekLabel').textContent='Next Week';
+  else document.getElementById('weekLabel').textContent=`${sun.toLocaleDateString('en-US',opts)} – ${sat.toLocaleDateString('en-US',opts)}`;
+}
+function shiftWeek(delta){
+  weekOffset+=delta; renderWeekLabel(); renderDayStrip();
+  const sun=getWeekSunday(weekOffset), sat=new Date(sun); sat.setDate(sun.getDate()+6);
+  const selD=parseDate(selectedDay);
+  if(selD<sun||selD>sat){
+    const newD=new Date(sun); newD.setDate(sun.getDate()+selD.getDay());
+    selectedDay=fmtDate(newD); renderToday();
+  }
+}
+function jumpToToday(){ weekOffset=0; selectedDay=todayStr(); renderWeekLabel(); renderDayStrip(); renderToday(); }
+
+function renderDayStrip(){
+  const strip=document.getElementById('dayStrip'); strip.innerHTML='';
+  const sunday=getWeekSunday(weekOffset);
+  for(let i=0;i<7;i++){
+    const d=new Date(sunday); d.setDate(sunday.getDate()+i);
+    const key=fmtDate(d);
+    const sched=getScheduleForDate(key);
+    const done=Object.values(state.tasks[key]||{}).filter(Boolean).length;
+    const total=sched?sched.blocks.reduce((a,b)=>a+b.tasks.length,0):0;
+    const btn=document.createElement('div');
+    btn.className='day-btn'+(key===selectedDay?' active':'')+(done>0&&key!==selectedDay?' has-progress':'');
+    if(key===todayStr()&&key!==selectedDay) btn.style.borderStyle='dashed';
+    const pct=total?Math.round(done/total*100):0;
+    btn.innerHTML=`<span class="day-name">${DAYS[d.getDay()]}</span><span class="day-num">${d.getDate()}</span><span class="day-pct">${total?pct+'%':''}</span>`;
+    btn.onclick=()=>{ selectedDay=key; renderDayStrip(); renderToday(); };
+    strip.appendChild(btn);
+  }
+}
+
+// ============================================================
+// TODAY — DRILL CARRY-FORWARD BANNER
+// ============================================================
+function renderDrillBanner(){
+  const el=document.getElementById('drillReminderToday');
+  if(!state.lessonDrill || state.drillDismissed[selectedDay]) { el.innerHTML=''; return; }
+  // Show on Wed–Sat after a private lesson
+  const dow=parseDate(selectedDay).getDay();
+  const showDays=[3,4,5,6]; // Wed Thu Fri Sat
+  if(!showDays.includes(dow)){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="drill-banner">
+    <span>🎯</span>
+    <div style="flex:1">
+      <strong>Current Drill:</strong> ${escHtml(state.lessonDrill)}
+      <div style="font-size:0.67rem;color:var(--muted);margin-top:2px;">From lesson on ${state.lessonDrillDate}</div>
+    </div>
+    <button onclick="dismissDrill()" style="background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 5px;flex-shrink:0;">×</button>
+  </div>`;
+}
+function dismissDrill(){ state.drillDismissed[selectedDay]=true; save(); renderDrillBanner(); }
+
+// ============================================================
+// TODAY PAGE
+// ============================================================
+function renderToday(){
+  const sched=getScheduleForDate(selectedDay);
+  const dow=parseDate(selectedDay).getDay();
+
+  // Focus reminder
+  document.getElementById('focusReminderToday').innerHTML=state.focus
+    ?`<div class="focus-reminder">⟡ <span><strong>Today's Focus:</strong> ${escHtml(state.focus)}</span></div>`:'';
+
+  // Drill banner
+  renderDrillBanner();
+
+  const container=document.getElementById('todayContent');
+
+  if(!sched||!sched.blocks.length){
+    container.innerHTML=`<div class="empty-state"><div class="empty-icon">✨</div>Rest day — no scheduled tasks.<br><br><button onclick="openDayEditModal()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-family:var(--font-mono);font-size:0.77rem;cursor:pointer;">✎ Change this day</button></div>`;
+    return;
+  }
+
+  let specialBanner='';
+  if(dow===2){
+    const isPrivateDay=sched===TUESDAY_PRIVATE || sched?.label==='Private Lesson';
+    const isCountryDay=sched===TUESDAY_COUNTRY || sched?.label==='Country Dance Night';
+    const wk=Math.ceil(parseDate(selectedDay).getDate()/7);
+    const ord=['','1st','2nd','3rd','4th','5th'][wk]||wk+'th';
+    if(isCountryDay){
+      specialBanner=`<div class="special-banner">🤠 <span><strong>${ord} Tuesday</strong> — Country dance night this week.</span></div>`;
+    } else if(isPrivateDay){
+      const drillValue = state.lessonDrillDate===selectedDay ? state.lessonDrill : '';
+      specialBanner=`<div class="special-banner" style="flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:9px;align-items:center;">👥 <span><strong>${ord} Tuesday</strong> — Private lesson day!</span></div>
+          <div>
+            <label style="font-size:0.67rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--accent2);display:block;margin-bottom:5px;">Coach's exact drill today:</label>
+            <div style="display:flex;gap:7px;">
+              <input type="text" id="lessonDrillInput" class="form-input" style="flex:1;font-size:0.79rem;padding:7px 10px;" placeholder="e.g. Settle anchor before initiating..." value="${escHtml(drillValue||'')}">
+              <button onclick="saveLessonDrill()" class="btn btn-primary btn-sm">Save</button>
+            </div>
+          </div>
+        </div>`;
+    }
+  }
+
+  // Wednesday mandatory social diagnostics
+  let observationField='';
+  if(dow===3 || (state.dayOverrides[selectedDay]===3)){
+    const diag=state.socialDiagnostics[selectedDay]||{};
+    const complete=diag.breakdown&&diag.worked&&diag.better;
+    observationField=`
+      <p class="section-label">Social Diagnostics <span style="color:var(--warn);font-size:0.65rem;">(required for 100%)</span></p>
+      <div class="card"><div style="padding:11px 14px;">
+        <label style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:6px;">What broke down tonight?</label>
+        <textarea id="diagBreakdown" class="inline-note ${diag.breakdown?'':'required-empty'}" placeholder="e.g. I lost groundedness and rushed the end of anchors on faster songs.">${escHtml(diag.breakdown||'')}</textarea>
+        <label style="font-size:0.72rem;color:var(--muted);display:block;margin:10px 0 6px;">What worked?</label>
+        <textarea id="diagWorked" class="inline-note ${diag.worked?'':'required-empty'}" placeholder="e.g. My basics felt calmer when I stayed on my standing leg.">${escHtml(diag.worked||'')}</textarea>
+        <label style="font-size:0.72rem;color:var(--muted);display:block;margin:10px 0 6px;">What did a better dancer do that you want to steal?</label>
+        <textarea id="diagBetter" class="inline-note ${diag.better?'':'required-empty'}" placeholder="e.g. They settled before redirecting and never looked rushed.">${escHtml(diag.better||'')}</textarea>
+        <button onclick="saveSocialDiagnostics()" class="btn btn-primary btn-sm" style="margin-top:8px;width:100%">${complete?'Update Diagnostics':'Save Diagnostics'}</button>
+      </div></div>`;
+  }
+
+  // Monday — show last lesson drill reminder inline
+  let mondayDrillNote='';
+  if(dow===1 && state.lessonDrill && state.lessonDrillDate){
+    mondayDrillNote=`<div class="drill-banner" style="margin-bottom:0;margin-top:8px;">🎯 <span><strong>Last lesson drill:</strong> ${escHtml(state.lessonDrill)}</span></div>`;
+  }
+
+  const taskState=state.tasks[selectedDay]||{};
+  let total=0, done=0;
+  // Wednesday: social diagnostics count as a task for % purposes
+  const isWed = dow===3;
+  if(isWed){
+    total++;
+    const diag=state.socialDiagnostics[selectedDay]||{};
+    if(diag.breakdown&&diag.worked&&diag.better) done++;
+  }
+  sched.blocks.forEach(b=>b.tasks.forEach((_,ti)=>{ total++; if(taskState[`${b.title}-${ti}`]) done++; }));
+
+  const hasOverride=state.dayOverrides[selectedDay]!==undefined;
+  let html=specialBanner;
+  html+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+    <span style="font-family:var(--font-display);font-size:1.45rem;">${sched.emoji} ${sched.label}</span>
+    ${hasOverride?'<span style="font-size:0.6rem;background:#f0ecf8;color:var(--accent2);border:1px solid rgba(107,90,158,0.3);padding:2px 7px;border-radius:10px;">custom</span>':''}
+    <span style="font-size:0.7rem;color:var(--muted);margin-left:auto">${done}/${total} done</span>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${total?Math.round(done/total*100):0}%"></div></div>
+  <div class="progress-meta">
+    <button onclick="openDayEditModal()" style="background:none;border:none;color:var(--accent);font-size:0.7rem;cursor:pointer;font-family:var(--font-mono);padding:0;text-decoration:underline;">✎ Edit this day</button>
+    <span>${total?Math.round(done/total*100):0}%</span>
+  </div>`;
+
+  if(mondayDrillNote) html+=mondayDrillNote;
+
+  sched.blocks.forEach(block=>{
+    html+=`<p class="section-label">${block.title}</p><div class="card">`;
+    block.tasks.forEach((task,ti)=>{
+      const ck=`${block.title}-${ti}`;
+      const isDone=taskState[ck]?'done':'';
+      const customKey=`${dow}-${block.title}-${ti}`;
+      const custom=state.customTasks[customKey];
+      const txt=custom?custom.text:task.text;
+      const dur=custom?custom.dur:task.dur;
+      const taskId=`task-${selectedDay}-${block.title.replace(/\s+/g,'_')}-${ti}`;
+      taskMeta[taskId]={blockTitle:block.title,ti,text:txt,dur,isAdded:false};
+      html+=`<div class="task-item ${isDone}" id="${taskId}">
+        <div class="checkbox" onclick="toggleTask(this)"></div>
+        <span class="task-text" onclick="toggleTask(this.previousElementSibling)">${formatTaskText(txt)}</span>
+        <span class="task-dur">${escHtml(dur)}</span>
+        <button class="task-edit-btn" onclick="openTaskEditById('${taskId}')" title="Edit">✎</button>
+      </div>`;
+    });
+    const addedTasks = getAddedTasksForBlock(dow, block.title);
+    addedTasks.forEach((task,ai)=>{
+      const ck=`${block.title}-added-${ai}`;
+      const isDone=taskState[ck]?'done':'';
+      const taskId=`task-${selectedDay}-${block.title.replace(/\s+/g,'_')}-added-${ai}`;
+      taskMeta[taskId]={blockTitle:block.title,ti:`added-${ai}`,text:task.text,dur:task.dur,isAdded:true,addedIndex:ai};
+      html+=`<div class="task-item ${isDone}" id="${taskId}">
+        <div class="checkbox" onclick="toggleTask(this)"></div>
+        <span class="task-text" onclick="toggleTask(this.previousElementSibling)">${formatTaskText(task.text)}</span>
+        <span class="task-dur">${escHtml(task.dur)}</span>
+        <button class="task-edit-btn" onclick="openTaskEditById('${taskId}')" title="Edit">✎</button>
+      </div>`;
+    });
+    html+=`<div style="padding:10px 14px;border-top:1px solid var(--border);">
+      <button class="btn btn-ghost btn-sm" style="width:100%" onclick="openAddTaskModal('${block.title.replace("'","\\'")}')">+ Add task</button>
+    </div></div>`;
+  });
+
+  html+=observationField;
+
+  const q=state.dailyQuality[selectedDay]||{};
+  html+=`<p class="section-label">Quality of Movement Check-In</p>
+    <div class="card"><div style="padding:12px 14px;">
+      <p style="font-size:0.73rem;color:var(--muted);margin-bottom:10px;line-height:1.5">Rate the quality, not your effort. This is your movement reality check.</p>
+      ${['grounding','control','timing','connection'].map(key=>`
+        <div class="slider-row" style="margin-bottom:12px;">
+          <div class="slider-label-row">
+            <span class="slider-name">${({grounding:'Grounding',control:'Control',timing:'Timing',connection:'Connection'})[key]}</span>
+            <span class="slider-val" id="dailyVal-${key}">${q[key]||3}/5</span>
+          </div>
+          <input type="range" min="1" max="5" value="${q[key]||3}" id="daily-${key}" oninput="document.getElementById('dailyVal-${key}').textContent=this.value+'/5'">
+        </div>`).join('')}
+      <button onclick="saveDailyQuality()" class="btn btn-primary btn-sm" style="width:100%">Save Quality Check-In</button>
+    </div></div>`;
+
+  container.innerHTML=html;
+}
+
+function saveLessonDrill(){
+  const val=document.getElementById('lessonDrillInput')?.value.trim()||'';
+  if(!val){
+    if(state.lessonDrillDate===selectedDay){
+      state.lessonDrill='';
+      state.lessonDrillDate='';
+      state.drillDismissed={};
+      save(); renderToday();
+    }
+    return;
+  }
+  state.lessonDrill=val;
+  state.lessonDrillDate=selectedDay;
+  state.drillDismissed={};
+  save(); renderToday();
+}
+
+function saveSocialDiagnostics(){
+  const breakdown=document.getElementById('diagBreakdown')?.value.trim();
+  const worked=document.getElementById('diagWorked')?.value.trim();
+  const better=document.getElementById('diagBetter')?.value.trim();
+  if(!breakdown || !worked || !better) return;
+  state.socialDiagnostics[selectedDay]={breakdown,worked,better};
+  state.observations=state.observations.filter(o=>o.date!==selectedDay);
+  state.observations.unshift({date:selectedDay,breakdown,worked,better});
+  save(); renderToday(); renderObservationLog(); renderStats(); renderProgressView();
+}
+function saveDailyQuality(){
+  state.dailyQuality[selectedDay]={
+    grounding: parseInt(document.getElementById('daily-grounding').value),
+    control: parseInt(document.getElementById('daily-control').value),
+    timing: parseInt(document.getElementById('daily-timing').value),
+    connection: parseInt(document.getElementById('daily-connection').value),
+  };
+  save(); renderStats(); renderProgressView();
+}
+
+function toggleTask(checkboxEl){
+  const item=checkboxEl.closest('.task-item');
+  const meta=taskMeta[item.id];
+  if(!meta) return;
+  if(!state.tasks[selectedDay]) state.tasks[selectedDay]={};
+  const k=`${meta.blockTitle}-${meta.ti}`;
+  state.tasks[selectedDay][k]=!state.tasks[selectedDay][k];
+  save(); updateStreak(); renderToday(); renderDayStrip(); renderStats(); renderProgressView();
+}
+function openTaskEditById(id){
+  const meta=taskMeta[id]; if(!meta) return;
+  taskEditContext={blockTitle:meta.blockTitle,ti:meta.ti,isAdded:!!meta.isAdded,addedIndex:meta.addedIndex};
+  document.getElementById('taskEditText').value=meta.text;
+  document.getElementById('taskEditDur').value=meta.dur;
+  document.getElementById('taskDeleteBtn').style.display = meta.isAdded ? 'inline-flex' : 'none';
+  document.getElementById('taskEditModal').classList.add('open');
+}
+function openAddTaskModal(blockTitle){
+  taskEditContext={blockTitle:blockTitle,ti:null,isAdded:true,addedIndex:null,isNew:true};
+  document.getElementById('taskEditText').value='';
+  document.getElementById('taskEditDur').value='10 min';
+  document.getElementById('taskDeleteBtn').style.display='none';
+  document.getElementById('taskEditModal').classList.add('open');
+}
+function closeTaskEditModal(){ document.getElementById('taskEditModal').classList.remove('open'); taskEditContext=null; }
+function saveTaskEdit(){
+  if(!taskEditContext) return;
+  const dow=parseDate(selectedDay).getDay();
+  const text=document.getElementById('taskEditText').value.trim()||'Task';
+  const dur=document.getElementById('taskEditDur').value.trim()||'—';
+  if(taskEditContext.isAdded){
+    const key=`${dow}-${taskEditContext.blockTitle}`;
+    const arr=[...(state.addedTasks[key]||[])];
+    if(taskEditContext.isNew){
+      arr.push({text,dur});
+    } else {
+      arr[taskEditContext.addedIndex]={text,dur};
+    }
+    state.addedTasks[key]=arr;
+  } else {
+    const k=`${dow}-${taskEditContext.blockTitle}-${taskEditContext.ti}`;
+    state.customTasks[k]={text,dur};
+  }
+  save(); closeTaskEditModal(); renderToday();
+}
+function deleteTaskEdit(){
+  if(!taskEditContext || !taskEditContext.isAdded || taskEditContext.addedIndex===null || taskEditContext.addedIndex===undefined) return;
+  const dow=parseDate(selectedDay).getDay();
+  const key=`${dow}-${taskEditContext.blockTitle}`;
+  const arr=[...(state.addedTasks[key]||[])];
+  arr.splice(taskEditContext.addedIndex,1);
+  if(arr.length) state.addedTasks[key]=arr; else delete state.addedTasks[key];
+  save(); closeTaskEditModal(); renderToday();
+}
+
+// ============================================================
+// PARTNER TIMER
+// ============================================================
+function renderPartnerPhases(){
+  document.getElementById('phaseList').innerHTML=PARTNER_PHASES.map((p,i)=>
+    `<div class="phase-item">
+      <div class="phase-dot ${i<currentPhase?'done':i===currentPhase?'active':''}"></div>
+      <span class="phase-name">${escHtml(p.name)}</span>
+      <span class="phase-dur">${String(p.dur).padStart(2,'0')}:00</span>
+    </div>`).join('');
+}
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval); timerRunning=false;
+    document.getElementById('timerBtn').textContent='Resume';
+  } else {
+    timerRunning=true;
+    document.getElementById('timerBtn').textContent='Pause';
+    document.getElementById('timerPhase').textContent=PARTNER_PHASES[currentPhase].name;
+    timerInterval=setInterval(()=>{
+      timeLeft--;
+      updateTimerDisplay();
+      if(timeLeft<=0){
+        if(currentPhase<PARTNER_PHASES.length-1){
+          currentPhase++; timeLeft=PARTNER_PHASES[currentPhase].dur*60;
+          renderPartnerPhases();
+          document.getElementById('timerPhase').textContent=PARTNER_PHASES[currentPhase].name;
+        } else {
+          clearInterval(timerInterval); timerRunning=false;
+          document.getElementById('timerBtn').textContent='Done!';
+          document.getElementById('timerPhase').textContent='Session complete 🎉';
+        }
+      }
+    },1000);
+  }
+}
+function resetTimer(){
+  clearInterval(timerInterval); timerRunning=false;
+  PARTNER_PHASES=getPartnerPhases(); currentPhase=0;
+  timeLeft=PARTNER_PHASES[0].dur*60; updateTimerDisplay();
+  document.getElementById('timerPhase').textContent='Ready to start';
+  document.getElementById('timerBtn').textContent='Start';
+  renderPartnerPhases();
+}
+function updateTimerDisplay(){
+  const m=Math.floor(timeLeft/60),s=timeLeft%60;
+  document.getElementById('timerDisplay').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function togglePhaseEditor(){
+  const ed=document.getElementById('phaseEditor');
+  const open=ed.style.display==='none';
+  ed.style.display=open?'block':'none';
+  document.getElementById('editPhasesBtn').textContent=open?'✕ Close':'✎ Edit Phases';
+  if(open) renderPhaseEditorRows();
+}
+function renderPhaseEditorRows(){
+  const phases=getPartnerPhases();
+  document.getElementById('phaseEditorRows').innerHTML=phases.map((p,i)=>`
+    <div style="display:flex;gap:7px;margin-bottom:7px;align-items:center;">
+      <input type="text" class="form-input" value="${escHtml(p.name)}" id="phaseName-${i}" style="flex:1;font-size:0.77rem;padding:6px 9px;">
+      <input type="number" class="form-input" value="${p.dur}" id="phaseDur-${i}" min="1" max="60" style="width:55px;font-size:0.77rem;padding:6px 7px;text-align:center;">
+      <span style="font-size:0.63rem;color:var(--muted);">min</span>
+      ${phases.length>1?`<button onclick="removePhase(${i})" style="background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:1px 4px;">×</button>`:''}
+    </div>`).join('');
+}
+function addPhase(){ const p=getPartnerPhases(); p.push({name:'New Phase',dur:5}); state.partnerPhases=p; save(); PARTNER_PHASES=getPartnerPhases(); renderPhaseEditorRows(); }
+function removePhase(i){ const p=getPartnerPhases(); p.splice(i,1); state.partnerPhases=p; save(); PARTNER_PHASES=getPartnerPhases(); renderPhaseEditorRows(); }
+function savePhaseEdits(){
+  const phases=getPartnerPhases();
+  state.partnerPhases=phases.map((_,i)=>({
+    name:document.getElementById(`phaseName-${i}`)?.value.trim()||'Phase',
+    dur:parseInt(document.getElementById(`phaseDur-${i}`)?.value)||5,
+  }));
+  save(); PARTNER_PHASES=getPartnerPhases(); resetTimer(); renderPartnerPhases(); togglePhaseEditor();
+}
+function saveFeedback(){
+  const intent=document.getElementById('partnerIntent').value.trim();
+  const good=document.getElementById('feedbackGood').value.trim();
+  const off=document.getElementById('feedbackOff').value.trim();
+  const next=document.getElementById('feedbackNext').value.trim();
+  if(intent) state.partnerIntent[todayStr()]=intent;
+  if(!good&&!off&&!next&&!intent) return;
+  state.feedback.unshift({date:todayStr(),intent,good,off,next}); save();
+  document.getElementById('feedbackGood').value='';
+  document.getElementById('feedbackOff').value='';
+  document.getElementById('feedbackNext').value='';
+  renderFeedbackList();
+}
+function renderFeedbackList(){
+  const el=document.getElementById('feedbackList');
+  if(!state.feedback.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📝</div>No feedback logged yet</div>';return;}
+  el.innerHTML=state.feedback.slice(0,5).map(f=>`
+    <div class="log-entry">
+      <div class="log-entry-header"><span class="log-type">Partner Feedback</span><span class="log-date">${f.date}</span></div>
+      ${f.intent?`<div class="log-note">🎯 ${escHtml(f.intent)}</div>`:''}
+      ${f.good?`<div class="log-note" style="${f.intent?'margin-top:3px':''}">✅ ${escHtml(f.good)}</div>`:''}
+      ${f.off?`<div class="log-note" style="margin-top:3px">⚠ ${escHtml(f.off)}</div>`:''}
+      ${f.next?`<div class="log-note" style="margin-top:3px">→ ${escHtml(f.next)}</div>`:''}
+    </div>`).join('');
+}
+
+// ============================================================
+// FITNESS — date nav + hint
+// ============================================================
+function updateFitHint(){
+  const type=document.getElementById('fitType').value;
+  const hint=FIT_HINTS[type]||'';
+  const el=document.getElementById('fitHint');
+  el.style.display=hint?'block':'none';
+  el.textContent=hint;
+}
+function fitNavDay(delta){ const d=parseDate(fitViewDate); d.setDate(d.getDate()+delta); fitViewDate=fmtDate(d); renderFitnessDateLabel(); renderFitnessDateView(); }
+function fitGoToday(){ fitViewDate=todayStr(); renderFitnessDateLabel(); renderFitnessDateView(); }
+function renderFitnessDateLabel(){
+  const label=friendlyDate(fitViewDate);
+  const isFuture=fitViewDate>todayStr();
+  document.getElementById('fitDateLabel').innerHTML=`${label}${isFuture?' <span class="scheduled-badge">Scheduled</span>':''}`;
+}
+function renderFitnessDateView(){
+  const entries=state.fitness.filter(f=>f.date===fitViewDate);
+  const el=document.getElementById('fitnessDateEntries');
+  if(!entries.length){
+    el.innerHTML=fitViewDate>todayStr()
+      ?'<div class="empty-state" style="padding:10px 0 16px"><div class="empty-icon">📅</div>Nothing scheduled yet.<br>Log a class above to plan ahead.</div>'
+      :'<div class="empty-state" style="padding:10px 0 16px"><div class="empty-icon">💪</div>Nothing logged for this day.</div>';
+    return;
+  }
+  const total=entries.reduce((a,f)=>a+f.dur,0);
+  el.innerHTML=`<div style="margin-bottom:11px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:7px;">
+      <span style="font-size:0.67rem;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);">Logged</span>
+      <span style="font-size:0.67rem;color:var(--accent);">${total} min total</span>
+    </div>
+    ${entries.map(f=>`
+      <div class="log-entry" style="margin-bottom:6px;display:flex;align-items:flex-start;gap:9px;">
+        <div style="flex:1;">
+          <div class="log-entry-header"><span class="log-type">${escHtml(f.type)}</span><span class="log-date">${f.dur} min</span></div>
+          ${f.note?`<div class="log-note">${escHtml(f.note)}</div>`:''}
+        </div>
+        <button onclick="deleteFitness(${f.id})" style="background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:1px 5px;flex-shrink:0;">×</button>
+      </div>`).join('')}
+  </div>`;
+}
+function logFitness(){
+  const type=document.getElementById('fitType').value;
+  const dur=document.getElementById('fitDur').value;
+  const note=document.getElementById('fitNote').value.trim();
+  if(!dur){alert('Please enter a duration.');return;}
+  state.fitness.push({id:Date.now(),date:fitViewDate,type,dur:parseInt(dur),note});
+  save(); document.getElementById('fitDur').value=''; document.getElementById('fitNote').value='';
+  renderFitnessDateView(); renderStats(); renderProgressView();
+}
+function deleteFitness(id){ state.fitness=state.fitness.filter(f=>f.id!==id); save(); renderFitnessDateView(); renderStats(); }
+
+// ============================================================
+// MOBILITY
+// ============================================================
+function renderMobilityChecklist(){
+  const items=getMobilityItems(), data=state.mobility[todayStr()]||{};
+  document.getElementById('mobilityList').innerHTML=items.map((item,i)=>`
+    <div class="mini-check ${data[i]?'checked':''}" onclick="toggleMobility(${i})">
+      <div class="mini-cb"></div><span class="item-text">${escHtml(item)}</span>
+    </div>`).join('');
+}
+function toggleMobility(i){ const d=todayStr(); if(!state.mobility[d]) state.mobility[d]={}; state.mobility[d][i]=!state.mobility[d][i]; save(); renderMobilityChecklist(); }
+function toggleMobilityEditor(){
+  const wrap=document.getElementById('mobilityEditorWrap');
+  const open=wrap.style.display==='none';
+  wrap.style.display=open?'block':'none';
+  document.getElementById('editMobilityBtn').textContent=open?'✕ Done':'✎ Edit';
+  if(open) renderMobilityEditorRows();
+}
+function renderMobilityEditorRows(){
+  const items=getMobilityItems();
+  document.getElementById('mobilityEditorRows').innerHTML=items.map((item,i)=>`
+    <div style="display:flex;gap:7px;margin-bottom:6px;align-items:center;">
+      <input type="text" class="form-input" value="${escHtml(item)}" id="mobItem-${i}" style="flex:1;font-size:0.77rem;padding:6px 9px;">
+      ${items.length>1?`<button onclick="removeMobilityItem(${i})" style="background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:1px 4px;">×</button>`:''}
+    </div>`).join('');
+}
+function addMobilityItem(){ const items=getMobilityItems(); items.push('New exercise'); state.mobilityItems=items; save(); renderMobilityEditorRows(); }
+function removeMobilityItem(i){ const items=getMobilityItems(); items.splice(i,1); state.mobilityItems=items; save(); renderMobilityEditorRows(); renderMobilityChecklist(); }
+function saveMobilityEdits(){ const items=getMobilityItems(); state.mobilityItems=items.map((_,i)=>document.getElementById(`mobItem-${i}`)?.value.trim()||'Exercise'); save(); toggleMobilityEditor(); renderMobilityChecklist(); }
+
+// ============================================================
+// NUTRITION / LIFESTYLE
+// ============================================================
+function renderNutritionChecklist(){
+  const data=state.nutrition[todayStr()]||{};
+  document.getElementById('nutritionList').innerHTML=NUTRITION_ITEMS.map((item,i)=>`
+    <div class="mini-check ${data[i]?'checked':''}" onclick="toggleNutrition(${i})">
+      <div class="mini-cb"></div><span class="item-text">${item}</span>
+    </div>`).join('');
+}
+function toggleNutrition(i){ const d=todayStr(); if(!state.nutrition[d]) state.nutrition[d]={}; state.nutrition[d][i]=!state.nutrition[d][i]; save(); renderNutritionChecklist(); }
+function renderLifestyleChecklist(){
+  const data=state.lifestyle[todayStr()]||{};
+  document.getElementById('lifestyleList').innerHTML=LIFESTYLE_ITEMS.map((item,i)=>`
+    <div class="mini-check ${data[i]?'checked':''}" onclick="toggleLifestyle(${i})">
+      <div class="mini-cb"></div><span class="item-text">${item}</span>
+    </div>`).join('');
+}
+function toggleLifestyle(i){ const d=todayStr(); if(!state.lifestyle[d]) state.lifestyle[d]={}; state.lifestyle[d][i]=!state.lifestyle[d][i]; save(); renderLifestyleChecklist(); }
+
+// ============================================================
+// MONTHLY CHECK-IN
+// ============================================================
+function renderCheckinSliders(){
+  const mk=monthKey();
+  const saved=state.checkins[mk]||{};
+  document.getElementById('checkinSliders').innerHTML=CHECKIN_DIMENSIONS.map(dim=>`
+    <div class="slider-row">
+      <div class="slider-label-row">
+        <span class="slider-name">${dim.label}</span>
+        <span class="slider-val" id="sliderVal-${dim.key}">${saved[dim.key]||3}/5</span>
+      </div>
+      <input type="range" min="1" max="5" value="${saved[dim.key]||3}" id="slider-${dim.key}"
+        oninput="document.getElementById('sliderVal-${dim.key}').textContent=this.value+'/5'">
+    </div>`).join('');
+}
+function saveCheckin(){
+  const mk=monthKey();
+  const data={};
+  CHECKIN_DIMENSIONS.forEach(dim=>{ data[dim.key]=parseInt(document.getElementById(`slider-${dim.key}`).value); });
+  state.checkins[mk]=data; save(); renderCheckinCompare();
+  const btn=document.querySelector('#page-progress .btn-primary');
+  const orig=btn.textContent; btn.textContent='Saved ✓'; btn.style.background='var(--success)';
+  setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1500);
+}
+function renderCheckinCompare(){
+  const el=document.getElementById('checkinCompare');
+  const keys=Object.keys(state.checkins).sort().reverse().slice(0,2);
+  if(keys.length===0){el.innerHTML='';return;}
+  el.innerHTML=`<p class="section-label">Recent Check-Ins</p><div class="checkin-compare">
+    ${keys.map(mk=>`
+      <div class="checkin-col">
+        <div class="checkin-col-title">${mk}</div>
+        ${CHECKIN_DIMENSIONS.map(dim=>`
+          <div class="checkin-bar-row">
+            <div class="checkin-bar-label">${dim.label.split(' ')[0]}</div>
+            <div class="checkin-bar-wrap"><div class="checkin-bar-fill" style="width:${(state.checkins[mk][dim.key]||0)/5*100}%"></div></div>
+          </div>`).join('')}
+      </div>`).join('')}
+  </div>`;
+}
+
+// ============================================================
+// PROGRESS / EVENTS
+// ============================================================
+function startOfWeek(dateStr){ const d=parseDate(dateStr); const sun=new Date(d); sun.setDate(d.getDate()-d.getDay()); return sun; }
+function endOfWeek(dateStr){ const sun=startOfWeek(dateStr); const sat=new Date(sun); sat.setDate(sun.getDate()+6); return sat; }
+function monthBounds(dateStr){ const d=parseDate(dateStr); const start=new Date(d.getFullYear(), d.getMonth(), 1); const end=new Date(d.getFullYear(), d.getMonth()+1, 0); return {start,end}; }
+function getPeriodRange(){
+  if(progressMode==='day') return {start:progressViewDate,end:progressViewDate};
+  if(progressMode==='week'){ const sun=startOfWeek(progressViewDate); const sat=endOfWeek(progressViewDate); return {start:fmtDate(sun),end:fmtDate(sat)}; }
+  const mb=monthBounds(progressViewDate); return {start:fmtDate(mb.start),end:fmtDate(mb.end)};
+}
+function periodLabel(){
+  const d=parseDate(progressViewDate);
+  if(progressMode==='day') return friendlyDate(progressViewDate);
+  if(progressMode==='week'){
+    const s=startOfWeek(progressViewDate), e=endOfWeek(progressViewDate);
+    return `${s.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${e.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+  }
+  return d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+function renderProgressNav(){
+  const label=periodLabel();
+  const isCurrent=(progressMode==='day' && progressViewDate===todayStr()) ||
+    (progressMode==='week' && fmtDate(startOfWeek(progressViewDate))===fmtDate(startOfWeek(todayStr()))) ||
+    (progressMode==='month' && parseDate(progressViewDate).getFullYear()===new Date().getFullYear() && parseDate(progressViewDate).getMonth()===new Date().getMonth());
+  document.getElementById('progressNavLabel').innerHTML=label + (isCurrent ? ' <span class="scheduled-badge" style="margin-left:6px;">Current</span>' : '');
+  ['day','week','month'].forEach(mode=>document.getElementById('progressMode-'+mode)?.classList.toggle('active', progressMode===mode));
+}
+function setProgressMode(mode){ progressMode=mode; renderProgressNav(); renderStats(); renderProgressView(); }
+function navProgress(delta){
+  const d=parseDate(progressViewDate);
+  if(progressMode==='day') d.setDate(d.getDate()+delta);
+  else if(progressMode==='week') d.setDate(d.getDate()+delta*7);
+  else d.setMonth(d.getMonth()+delta);
+  progressViewDate=fmtDate(d);
+  renderProgressNav(); renderStats(); renderProgressView();
+}
+function progressGoToday(){ progressViewDate=todayStr(); progressMode='week'; renderProgressNav(); renderStats(); renderProgressView(); }
+function jumpToDate(dateStr){
+  selectedDay=dateStr;
+  const s=startOfWeek(dateStr); const ts=startOfWeek(todayStr());
+  weekOffset=Math.round((s-ts)/(7*24*60*60*1000));
+  renderWeekLabel(); renderDayStrip(); renderToday();
+  showPage('today', document.querySelector('.nav-tab'));
+}
+function computeDayMetrics(key){
+  const sched=getScheduleForDate(key); let total=0, done=0;
+  if(sched&&sched.blocks.length){
+    sched.blocks.forEach(b=>b.tasks.forEach((_,ti)=>{ total++; if(state.tasks[key]?.[`${b.title}-${ti}`]) done++; }));
+    if(parseDate(key).getDay()===3){ total++; const diag=state.socialDiagnostics[key]||{}; if(diag.breakdown&&diag.worked&&diag.better) done++; }
+  }
+  const pct=total?Math.round(done/total*100):0;
+  const q=state.dailyQuality[key];
+  const qVals=q?[q.grounding,q.control,q.timing,q.connection].filter(Boolean):[];
+  const qAvg=qVals.length?(qVals.reduce((a,b)=>a+b,0)/qVals.length).toFixed(1):'—';
+  return {key,sched,total,done,pct,qAvg};
+}
+function getThisWeekRange(){
+  const sun=startOfWeek(todayStr());
+  const sat=endOfWeek(todayStr());
+  return {start:fmtDate(sun),end:fmtDate(sat)};
+}
+function renderStats(){
+  const tw=getPeriodRange();
+  let total=0,done=0;
+  let qualityVals=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(); d.setDate(d.getDate()-d.getDay()+i);
+    const key=fmtDate(d);
+    const sched=getScheduleForDate(key);
+    if(!sched||!sched.blocks.length) continue;
+    sched.blocks.forEach(b=>b.tasks.forEach((_,ti)=>{ total++; if(state.tasks[key]?.[`${b.title}-${ti}`]) done++; }));
+    if(parseDate(key).getDay()===3){
+      total++;
+      const diag=state.socialDiagnostics[key]||{};
+      if(diag.breakdown&&diag.worked&&diag.better) done++;
+    }
+    const q=state.dailyQuality[key];
+    if(q){
+      const vals=[q.grounding,q.control,q.timing,q.connection].filter(Boolean);
+      if(vals.length) qualityVals.push(vals.reduce((a,b)=>a+b,0)/vals.length);
+    }
+  }
+  const pct=total?Math.round(done/total*100):0;
+  const circ=251.3;
+  document.getElementById('scoreCircle').style.strokeDashoffset=circ-(pct/100*circ);
+  document.getElementById('scoreNum').textContent=`${pct}%`;
+  const fitS=state.fitness.filter(f=>f.date>=tw.start&&f.date<=tw.end).length;
+  const privL=state.events.filter(e=>e.date>=tw.start&&e.date<=tw.end&&e.type==='Private Lesson').length;
+  const qAvg=qualityVals.length?(qualityVals.reduce((a,b)=>a+b,0)/qualityVals.length).toFixed(1):'—';
+  const periodName = progressMode.charAt(0).toUpperCase()+progressMode.slice(1);
+  document.getElementById('scoreLabel').textContent=`${periodName} Consistency Score`;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-num">${fitS}</div><div class="stat-label">Fitness sessions</div></div>
+    <div class="stat-card"><div class="stat-num">${done}/${total}</div><div class="stat-label">Tasks done</div></div>
+    <div class="stat-card"><div class="stat-num">${privL}</div><div class="stat-label">Private lessons</div></div>
+    <div class="stat-card"><div class="stat-num">${qAvg}</div><div class="stat-label">Quality avg</div></div>`;
+}
+
+function renderProgressView(){
+  const el=document.getElementById('progressViewContent');
+  if(!el) return;
+  if(progressMode==='week'){
+    const start=startOfWeek(progressViewDate);
+    const days=[];
+    for(let i=0;i<7;i++){ const d=new Date(start); d.setDate(start.getDate()+i); days.push(computeDayMetrics(fmtDate(d))); }
+    const worst=days.filter(d=>d.total>0).sort((a,b)=>a.pct-b.pct)[0]?.key;
+    el.innerHTML=`<p class="section-label">Week View</p><div class="progress-week-list">${days.map(day=>`
+      <div class="log-entry progress-day-card ${day.key===worst?'worst-day':''}" onclick="jumpToDate('${day.key}')">
+        <div class="log-entry-header">
+          <span class="log-type">${escHtml(day.sched?day.sched.label:'Rest Day')}</span>
+          <span class="log-date">${friendlyDate(day.key)}</span>
+        </div>
+        <div class="log-note" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <span>Tasks: <strong>${day.total?`${day.done}/${day.total}`:'—'}</strong></span>
+          <span>Completion: <strong>${day.total?`${day.pct}%`:'—'}</strong></span>
+          <span>Quality: <strong>${day.qAvg}</strong></span>
+        </div>
+        <div class="progress-bar-wrap" style="margin-top:10px;"><div class="progress-bar-fill" style="width:${day.total?day.pct:0}%"></div></div>
+      </div>`).join('')}</div><div class="click-hint">Tap any day to open it in Today.</div>`;
+    return;
+  }
+  if(progressMode==='month'){
+    const {start,end}=monthBounds(progressViewDate);
+    let days=[],trainingDays=0,quality=[];
+    for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){ const m=computeDayMetrics(fmtDate(d)); days.push(m); if(m.done>0||m.total>0) trainingDays++; if(m.qAvg!=='—') quality.push(Number(m.qAvg)); }
+    const totalPct=days.filter(d=>d.total>0).length ? Math.round(days.filter(d=>d.total>0).reduce((a,b)=>a+b.pct,0)/days.filter(d=>d.total>0).length) : 0;
+    const qMonth=quality.length?(quality.reduce((a,b)=>a+b,0)/quality.length).toFixed(1):'—';
+    const firstGrid=new Date(start); firstGrid.setDate(start.getDate()-start.getDay());
+    const lastGrid=new Date(end); lastGrid.setDate(end.getDate()+(6-end.getDay()));
+    let cells='';
+    for(let d=new Date(firstGrid); d<=lastGrid; d.setDate(d.getDate()+1)){
+      const key=fmtDate(d); const inMonth=d.getMonth()===start.getMonth();
+      if(!inMonth){ cells += `<div class="month-cell empty"></div>`; continue; }
+      const m=computeDayMetrics(key);
+      cells += `<div class="month-cell ${key===todayStr()?'today':''} ${key===progressViewDate?'selected':''} ${m.done>0||m.total>0||m.qAvg!=='—'?'has-data':''}" onclick="progressViewDate='${key}'; setProgressMode('day')">
+        <div class="month-cell-num">${d.getDate()}</div>
+        <div class="month-cell-meta">${m.total?m.pct+'%':'—'}<br>${m.qAvg==='—'?'Q —':'Q '+m.qAvg}</div>
+      </div>`;
+    }
+    el.innerHTML=`<p class="section-label">Month View</p><div class="month-summary-grid">
+      <div class="month-summary-card"><div class="month-summary-num">${totalPct}%</div><div class="month-summary-label">Avg consistency</div></div>
+      <div class="month-summary-card"><div class="month-summary-num">${qMonth}</div><div class="month-summary-label">Avg quality</div></div>
+      <div class="month-summary-card"><div class="month-summary-num">${trainingDays}</div><div class="month-summary-label">Training days</div></div>
+    </div>
+    <div class="month-grid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="month-head">${d}</div>`).join('')}${cells}</div><div class="click-hint">Tap any date to open that day in Today.</div>`;
+    return;
+  }
+  const m=computeDayMetrics(progressViewDate);
+  const diag=state.socialDiagnostics[progressViewDate]||{};
+  const notes=state.observations.find(o=>o.date===progressViewDate)||{};
+  el.innerHTML=`<p class="section-label">Day View</p>
+    <div class="day-detail-grid">
+      <div class="day-detail-card"><div class="day-detail-num">${m.total?`${m.done}/${m.total}`:'—'}</div><div class="day-detail-label">Tasks done</div></div>
+      <div class="day-detail-card"><div class="day-detail-num">${m.total?m.pct+'%':'—'}</div><div class="day-detail-label">Completion</div></div>
+      <div class="day-detail-card"><div class="day-detail-num">${m.qAvg}</div><div class="day-detail-label">Quality avg</div></div>
+      <div class="day-detail-card"><div class="day-detail-num">${escHtml(m.sched?m.sched.label:'Rest Day')}</div><div class="day-detail-label">Schedule type</div></div>
+    </div>
+    <div class="card"><div style="padding:13px 14px;">
+      <div style="font-size:0.67rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;">Social diagnostics</div>
+      <div class="log-note">${diag.breakdown?`⚠ ${escHtml(diag.breakdown)}`:'No breakdown note logged.'}</div>
+      <div class="log-note" style="margin-top:6px;">${diag.worked?`✅ ${escHtml(diag.worked)}`:'No “what worked” note logged.'}</div>
+      <div class="log-note" style="margin-top:6px;">${diag.better?`↑ ${escHtml(diag.better)}`:'No “better dancer” note logged.'}</div>
+    </div></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="jumpToDate('${progressViewDate}')">Open This Day in Today</button>`;
+}
+
+function logEvent(){
+  const type=document.getElementById('logType').value;
+  const note=document.getElementById('logNote').value.trim();
+  if(!note){alert('Please add a note.');return;}
+  state.events.unshift({date:todayStr(),type,note}); save();
+  document.getElementById('logNote').value=''; renderEventList();
+}
+function renderEventList(){
+  const el=document.getElementById('eventList');
+  if(!state.events.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">🏆</div>No entries yet</div>';return;}
+  el.innerHTML=state.events.slice(0,10).map(e=>`
+    <div class="log-entry">
+      <div class="log-entry-header"><span class="log-type">${escHtml(e.type)}</span><span class="log-date">${e.date}</span></div>
+      <div class="log-note">${escHtml(e.note)}</div>
+    </div>`).join('');
+}
+
+function getCurrentWeekReview(){
+  return state.weeklyReview[weekKeyForDate(todayStr())] || {};
+}
+function saveWeeklyReview(){
+  const key=weekKeyForDate(todayStr());
+  state.weeklyReview[key]={
+    improved: document.getElementById('weeklyImproved').value.trim(),
+    stuck: document.getElementById('weeklyStuck').value.trim(),
+    nextFocus: document.getElementById('weeklyNextFocus').value.trim(),
+  };
+  save();
+  const btn=document.querySelector('#page-progress button[onclick="saveWeeklyReview()"]');
+  const orig=btn.textContent; btn.textContent='Saved ✓'; btn.style.background='var(--success)';
+  setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1500);
+}
+
+// ============================================================
+// LOG + OBSERVATIONS
+// ============================================================
+function renderObservationLog(){
+  const el=document.getElementById('observationLog');
+  if(!state.observations.length){
+    el.innerHTML='<div class="empty-state"><div class="empty-icon">👁</div>Observations from social dancing will appear here.</div>';
+    return;
+  }
+  el.innerHTML=state.observations.slice(0,8).map(o=>`
+    <div class="log-entry">
+      <div class="log-entry-header"><span class="log-type">Social Diagnostics 👁</span><span class="log-date">${o.date}</span></div>
+      ${o.breakdown?`<div class="log-note">⚠ ${escHtml(o.breakdown)}</div>`:''}
+      ${o.worked?`<div class="log-note" style="margin-top:3px">✅ ${escHtml(o.worked)}</div>`:''}
+      ${o.better?`<div class="log-note" style="margin-top:3px">↑ ${escHtml(o.better)}</div>`:''}
+      ${o.text?`<div class="log-note">${escHtml(o.text)}</div>`:''}
+    </div>`).join('');
+}
+function saveWeeklyNotes(){
+  state.weekNotes=document.getElementById('weeklyNotes').value; save();
+  const btn=document.querySelector('#page-log .btn-primary');
+  const orig=btn.textContent; btn.textContent='Saved ✓'; btn.style.background='var(--success)';
+  setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1500);
+}
+function logNonDance(){
+  const a=document.getElementById('nonDanceActivity').value.trim(); if(!a) return;
+  state.nonDance.unshift({date:todayStr(),activity:a}); save();
+  document.getElementById('nonDanceActivity').value=''; renderNonDanceList();
+}
+function renderNonDanceList(){
+  const el=document.getElementById('nonDanceList');
+  const tw=getThisWeekRange();
+  const entries=state.nonDance.filter(n=>n.date>=tw.start&&n.date<=tw.end);
+  if(!entries.length){el.innerHTML='';return;}
+  el.innerHTML=entries.map(n=>`
+    <div class="log-entry">
+      <div class="log-entry-header"><span class="log-type">Non-Dance 🎮</span><span class="log-date">${n.date}</span></div>
+      <div class="log-note">${escHtml(n.activity)}</div>
+    </div>`).join('');
+}
+
+// ============================================================
+// STREAK + FOCUS
+// ============================================================
+function updateStreak(){
+  const today=todayStr(), sched=getScheduleForDate(today);
+  if(sched&&sched.blocks.length){
+    if(Object.values(state.tasks[today]||{}).some(Boolean)&&state.lastActiveDay!==today){
+      state.lastActiveDay=today; state.streak++; save();
+    }
+  }
+  document.getElementById('streakBadge').textContent=`🔥 ${state.streak} day streak`;
+}
+function openFocusModal(){ document.getElementById('focusInput').value=state.focus||''; document.getElementById('focusModal').classList.add('open'); setTimeout(()=>document.getElementById('focusInput').focus(),80); }
+function closeFocusModal(){ document.getElementById('focusModal').classList.remove('open'); }
+function saveFocus(){ state.focus=document.getElementById('focusInput').value.trim(); save(); updateFocusDisplay(); renderToday(); closeFocusModal(); }
+function updateFocusDisplay(){ document.getElementById('focusDisplay').textContent=state.focus||'Tap to set your weekly focus...'; }
+
+// ============================================================
+// DAY EDIT MODAL
+// ============================================================
+function openDayEditModal(){
+  document.getElementById('dayEditTitle').textContent=`Edit: ${friendlyDate(selectedDay)}`;
+  const hasOverride=state.dayOverrides[selectedDay]!==undefined;
+  document.getElementById('dayEditResetRow').style.display=hasOverride?'block':'none';
+  const currentPreset=state.dayOverrides[selectedDay];
+  document.getElementById('presetGrid').innerHTML=Object.entries(SCHEDULE_PRESETS).map(([key,p])=>{
+    const isActive=currentPreset===p.ref||(currentPreset===undefined&&isDefaultPreset(key,selectedDay));
+    return `<button onclick="setDayOverride('${p.ref}')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 8px;border-radius:10px;cursor:pointer;font-family:var(--font-mono);font-size:0.72rem;background:${isActive?'var(--accent)':'var(--surface2)'};color:${isActive?'#fff':'var(--text)'};border:1px solid ${isActive?'var(--accent)':'var(--border)'};">
+      <span style="font-size:1.3rem;">${p.emoji}</span>
+      <span style="text-align:center;line-height:1.3;">${p.label}</span>
+    </button>`;
+  }).join('');
+  document.getElementById('dayEditModal').classList.add('open');
+}
+function isDefaultPreset(key,dateStr){
+  const dow=parseDate(dateStr).getDay();
+  if(dow===2){ const type=getTuesdayType(dateStr); return (key==='private'&&type==='private')||(key==='country'&&type==='country'); }
+  const map={0:'recovery',1:'solo',3:'social',4:'fitness',5:'partner',6:'deep'};
+  return map[dow]===key;
+}
+function clearLessonDrillForDate(dateStr){
+  if(state.lessonDrillDate===dateStr){
+    state.lessonDrill='';
+    state.lessonDrillDate='';
+    state.drillDismissed={};
+  }
+}
+function setDayOverride(presetRef){
+  const ref=isNaN(presetRef)?presetRef:parseInt(presetRef);
+  state.dayOverrides[selectedDay]=ref;
+  delete state.tasks[selectedDay];
+  const newSchedule=resolvePreset(ref);
+  const isPrivateDay=newSchedule===TUESDAY_PRIVATE || newSchedule?.label==='Private Lesson';
+  if(!isPrivateDay) clearLessonDrillForDate(selectedDay);
+  save(); closeDayEditModal(); renderDayStrip(); renderToday();
+}
+function clearDayOverride(){
+  delete state.dayOverrides[selectedDay];
+  delete state.tasks[selectedDay];
+  const restoredSchedule=getScheduleForDate(selectedDay);
+  const isPrivateDay=restoredSchedule===TUESDAY_PRIVATE || restoredSchedule?.label==='Private Lesson';
+  if(!isPrivateDay) clearLessonDrillForDate(selectedDay);
+  save(); closeDayEditModal(); renderDayStrip(); renderToday();
+}
+function closeDayEditModal(){ document.getElementById('dayEditModal').classList.remove('open'); }
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  btn.classList.add('active');
+  if(id==='partner' && document.getElementById('partnerIntent')){
+    document.getElementById('partnerIntent').value=state.partnerIntent[todayStr()]||'';
+  }
+}
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function formatTaskText(text){
+  const raw=String(text??'');
+  const lines=raw.split(/\r?\n/);
+  const meaningful=lines.map(l=>l.trim()).filter(Boolean);
+  const allBullets=meaningful.length>0 && meaningful.every(l=>/^(-|•)\s+/.test(l));
+  if(allBullets){
+    return `<ul class="task-bullets">` + meaningful.map(line=>{
+      const cleaned=line.replace(/^(-|•)\s+/, '');
+      return `<li>${escHtml(cleaned)}</li>`;
+    }).join('') + `</ul>`;
+  }
+  return lines.map(line=>escHtml(line)).join('<br>');
+}
+
+init();
+
+function exportData(){
+  try {
+    const raw = localStorage.getItem('wcs_allstar_v3') || JSON.stringify(state);
+    const blob = new Blob([raw], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `allstar_backup_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  } catch (e) {
+    alert('Could not export your data.');
+  }
+}
+
+function importData(event){
+  const file = event.target.files && event.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      const raw = e.target.result;
+      const parsed = JSON.parse(raw);
+      if(typeof parsed !== 'object' || parsed === null){
+        throw new Error('Invalid backup');
+      }
+      localStorage.setItem('wcs_allstar_v3', raw);
+      alert('Backup restored. The app will now reload.');
+      location.reload();
+    } catch(err) {
+      alert('That file does not look like a valid backup.');
+    } finally {
+      const input = document.getElementById('importFile');
+      if(input) input.value = '';
+    }
+  };
+  reader.onerror = function(){
+    alert('Could not read that file.');
+    const input = document.getElementById('importFile');
+    if(input) input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+</script>
+</body>
+</html>
